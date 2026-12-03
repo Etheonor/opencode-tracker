@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.alchemy/
+.wrangler/
+playwright-report/
+test-results/
+.DS_Store
+.env
+.env.*
