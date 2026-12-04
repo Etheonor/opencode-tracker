@@ -223,6 +223,7 @@ describe("TrackerApp (Story + HtmlScene)", () => {
         .loaded("models", modelsResponse)
         .loaded("changelog", changelogResponse)
         .expect(Locator.text("OpenCode Go Tracker")).toExist()
+        .expect(Locator.text("Made in Europe")).toExist()
         .expect(Locator.text("DeepSeek V4.1 Flash 1017")).toExist()
         .expect(Locator.text("Peak x2")).toExist()
         .expect(Locator.text("Beam Contributor")).toExist()

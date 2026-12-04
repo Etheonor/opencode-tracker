@@ -24,6 +24,7 @@ import {
   ClockIcon,
   FlameIcon,
   GiftIcon,
+  HeartIcon,
   HistoryIcon,
   LayersIcon,
   LockOpenIcon,
@@ -789,6 +790,14 @@ export const TrackerAppNoDeps = Html.component({
               )
             )
         })
+      ),
+
+      h.footer.class("app-footer").children(
+        h.span.class("footer-note").children(
+          "Made in Europe with",
+          LucideIcon(h, HeartIcon, { size: 13, className: "footer-heart" }),
+          h.span.class("sr-only").children("love")
+        )
       ),
 
       Dialog(h, {
