@@ -10,6 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "build:web": "vite build",
+    "dev:web": "vite",
     "dev": "alchemy dev",
     "deploy": "alchemy deploy"
   },
@@ -19,7 +21,8 @@
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
     "alchemy": "2.0.0-beta.88",
-    "effect": "^4.2.0"
+    "effect": "^4.2.0",
+    "lucide": "^1.87.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261202.1",

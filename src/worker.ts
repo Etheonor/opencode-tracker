@@ -21,7 +21,14 @@ export const TrackerDb = Cloudflare.D1.Database("TrackerDb", {
 
 export default Cloudflare.Worker(
   "Api",
-  { main: import.meta.url },
+  {
+    main: import.meta.url,
+    assets: {
+      directory: "./dist/client",
+      notFoundHandling: "single-page-application",
+      runWorkerFirst: ["/api/*"]
+    }
+  },
   Effect.gen(function*() {
     const db = yield* TrackerDb
     const d1Client = yield* Cloudflare.D1.QueryDatabase(db)
