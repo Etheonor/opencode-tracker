@@ -22,7 +22,11 @@ export const TrackerDb = Cloudflare.D1.Database("TrackerDb", {
 export default Cloudflare.Worker(
   "Api",
   {
-    name: "opentracker",
+    name: "modlog",
+    domain: {
+      name: "modlog.eu",
+      aliases: ["www.modlog.eu"]
+    },
     main: import.meta.url,
     assets: {
       directory: "./dist/client",
