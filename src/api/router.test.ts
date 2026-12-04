@@ -197,4 +197,22 @@ describe("API router", () => {
         assert.strictEqual(unknownRoute.status, 404)
       }).pipe(Effect.provide(makeTestLayer()))
     }))
+
+  it.effect("auto-bootstraps the first snapshot on GET /api/models when autoSyncIfEmpty is enabled", () =>
+    Effect.gen(function*() {
+      yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe("2026-12-03T12:00:00Z")))
+
+      const res = yield* handleApiRequest(
+        new Request("https://tracker.local/api/models"),
+        { autoSyncIfEmpty: true }
+      )
+      assert.strictEqual(res.status, 200)
+      const body = (yield* Effect.promise(() => res.json())) as {
+        snapshot: { modelCount: number } | null
+        models: Array<unknown>
+      }
+      assert.isNotNull(body.snapshot)
+      assert.strictEqual(body.snapshot?.modelCount, 37)
+      assert.strictEqual(body.models.length, 37)
+    }).pipe(Effect.provide(makeTestLayer())))
 })

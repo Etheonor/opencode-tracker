@@ -10,10 +10,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "check": "pnpm run typecheck && pnpm test",
     "build:web": "vite build",
     "dev:web": "vite",
     "dev": "alchemy dev",
-    "deploy": "alchemy deploy"
+    "deploy": "pnpm run build:web && alchemy deploy --stage prod",
+    "destroy": "alchemy destroy --stage prod"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",

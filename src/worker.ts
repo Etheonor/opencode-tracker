@@ -57,7 +57,10 @@ export default Cloudflare.Worker(
         const rawDb = yield* d1Client.raw
         const webRequest = yield* Cloudflare.Workers.Request
 
-        const webResponse = yield* handleApiRequest(webRequest, { enableDevEndpoints }).pipe(
+        const webResponse = yield* handleApiRequest(webRequest, {
+          enableDevEndpoints,
+          autoSyncIfEmpty: true
+        }).pipe(
           Effect.provide(makeAppLayer(rawDb))
         )
 

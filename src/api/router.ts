@@ -7,6 +7,7 @@ import { type ListChangeEventsQuery, type StoredChangeEvent, TrackerRepository }
 
 export interface ApiRouterOptions {
   readonly enableDevEndpoints?: boolean
+  readonly autoSyncIfEmpty?: boolean
 }
 
 const VALID_EVENT_TYPES: ReadonlySet<ChangeEvent["_tag"]> = new Set([
@@ -68,7 +69,14 @@ export const handleApiRequest = (
     const repo = yield* TrackerRepository
 
     if (request.method === "GET" && pathname === "/api/models") {
-      const maybeCatalog = yield* repo.getCurrentCatalog
+      let maybeCatalog = yield* repo.getCurrentCatalog
+      if (Option.isNone(maybeCatalog) && options?.autoSyncIfEmpty === true) {
+        const sync = yield* SyncCatalog
+        yield* sync.syncFromUpstream.pipe(
+          Effect.catch((err) => Effect.logWarning("Initial auto-sync failed", { err }))
+        )
+        maybeCatalog = yield* repo.getCurrentCatalog
+      }
       if (Option.isNone(maybeCatalog)) {
         return jsonResponse({
           snapshot: null,

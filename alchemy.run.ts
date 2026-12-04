@@ -7,6 +7,8 @@ export default Alchemy.Stack(
   "opencode-tracker",
   {
     providers: Cloudflare.providers(),
+    // `localState()` keeps infra state on disk (Cloudflare Free Tier friendly).
+    // Swap to `Cloudflare.state()` if deploying from shared CI runners.
     state: Alchemy.localState()
   },
   Effect.gen(function*() {
