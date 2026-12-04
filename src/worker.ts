@@ -22,6 +22,7 @@ export const TrackerDb = Cloudflare.D1.Database("TrackerDb", {
 export default Cloudflare.Worker(
   "Api",
   {
+    name: "opentracker",
     main: import.meta.url,
     assets: {
       directory: "./dist/client",
