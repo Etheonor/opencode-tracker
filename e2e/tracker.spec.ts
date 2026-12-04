@@ -48,7 +48,7 @@ test.describe("OpenCode Go Tracker E2E", () => {
   test("renders catalog telemetry, filters by search & badges, and sorts rows", async ({ page }) => {
     await page.goto("/")
 
-    await expect(page.getByRole("heading", { name: "OpenCode Go Tracker" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Modlog" })).toBeVisible()
     await expect(page.getByRole("button", { name: "GLM-5.4" })).toBeVisible()
 
     // Search filters down to Beam Contributor (Free + Training)

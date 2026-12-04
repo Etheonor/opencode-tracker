@@ -62,6 +62,13 @@ body {
   margin-bottom: 18px;
 }
 
+.brand-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .brand-title {
   margin: 0;
   font-size: 22px;

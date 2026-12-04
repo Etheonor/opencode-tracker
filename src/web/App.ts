@@ -585,9 +585,12 @@ export const TrackerAppNoDeps = Html.component({
     return h.div.class("app-shell").children(
       h.header.class("topbar").children(
         h.div.class("brand-block").children(
-          h.h1.class("brand-title").children("OpenCode Go Tracker"),
+          h.div.class("brand-heading-row").children(
+            h.h1.class("brand-title").children("Modlog"),
+            h.span.class("badge badge-accent").children("OpenCode Go")
+          ),
           h.p.class("brand-subtitle").children(
-            "Pricing, peak-hour multipliers, quotas & historical changelog from opencode.ai/inference/go/v1/models"
+            "Model pricing, peak-hour multipliers, quotas & historical changelog"
           )
         ),
         AsyncResult.match(h.queries.stats, {
