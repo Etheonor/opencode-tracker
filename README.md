@@ -49,3 +49,4 @@ pnpm run deploy
 ```
 
 > On the first `GET /api/models` hit against an empty production D1 database, the Worker automatically captures the initial baseline snapshot from OpenCode Go, and the hourly Cron (`0 * * * *`) records subsequent diffs.
+> `alchemy dev` uses local disk state (`.alchemy/`), while `alchemy deploy` automatically provisions and uses Alchemy's encrypted `Cloudflare.state()` store.
