@@ -196,6 +196,87 @@ describe("Web catalog filters & formatters", () => {
     assert.strictEqual(summaries[4], "go monthly quota: 15 -> 30")
     assert.strictEqual(summaries[5], "zdr: true -> false")
     assert.strictEqual(summaries[6], "context limit: 128000 -> 1000000")
+    assert.strictEqual(summaries[7], "modalities updated")
+  })
+
+  it("formats CapabilitiesChanged and structured PriceChanged diffs into readable summaries", () => {
+    const grokModalitiesEvent: ChangeEvent = {
+      _tag: "CapabilitiesChanged",
+      modelId: "grok-4.7",
+      modelName: "Grok 4.7",
+      field: "modalities",
+      before: { input: ["text", "image/jpeg", "image/png"], output: ["text"] },
+      after: { input: ["text", "image/jpeg", "image/png", "image/webp"], output: ["text"] }
+    }
+    assert.strictEqual(formatEventSummary(grokModalitiesEvent), "modalities.input: +image/webp")
+
+    const bothDirectionsEvent: ChangeEvent = {
+      _tag: "CapabilitiesChanged",
+      modelId: "m1",
+      modelName: "Model 1",
+      field: "modalities",
+      before: { input: ["text", "audio"], output: ["text"] },
+      after: { input: ["text", "image/webp"], output: ["text", "image"] }
+    }
+    assert.strictEqual(
+      formatEventSummary(bothDirectionsEvent),
+      "modalities.input: +image/webp, -audio · modalities.output: +image"
+    )
+
+    const apiArrayEvent: ChangeEvent = {
+      _tag: "CapabilitiesChanged",
+      modelId: "m1",
+      modelName: "Model 1",
+      field: "api",
+      before: ["openai-completions"],
+      after: ["openai-completions", "openai-responses"]
+    }
+    assert.strictEqual(formatEventSummary(apiArrayEvent), "api: +openai-responses")
+
+    const nestedCapabilitiesEvent: ChangeEvent = {
+      _tag: "CapabilitiesChanged",
+      modelId: "m1",
+      modelName: "Model 1",
+      field: "capabilities",
+      before: { reasoning: { enabled: false }, tool_call: false },
+      after: { reasoning: { enabled: true }, tool_call: true }
+    }
+    assert.strictEqual(
+      formatEventSummary(nestedCapabilitiesEvent),
+      "capabilities.reasoning.enabled: false -> true · capabilities.tool_call: false -> true"
+    )
+
+    const openWeightsEvent: ChangeEvent = {
+      _tag: "CapabilitiesChanged",
+      modelId: "m1",
+      modelName: "Model 1",
+      field: "open_weights",
+      before: false,
+      after: true
+    }
+    assert.strictEqual(formatEventSummary(openWeightsEvent), "open_weights: false -> true")
+
+    const multiplierPriceEvent: ChangeEvent = {
+      _tag: "PriceChanged",
+      modelId: "m1",
+      modelName: "Model 1",
+      field: "multipliers",
+      direction: "changed",
+      before: null,
+      after: [
+        {
+          factor: 2,
+          when: {
+            utc_days: { in: ["mon", "tue", "wed", "thu", "fri"] },
+            utc_hours: { gte: "01:00", lt: "04:00" }
+          }
+        }
+      ]
+    }
+    assert.strictEqual(
+      formatEventSummary(multiplierPriceEvent),
+      "multipliers: none -> x2 · Mon-Fri 01:00-04:00 UTC"
+    )
   })
 
   it.effect("formats Peak multiplier schedules into human-readable UTC windows", () =>

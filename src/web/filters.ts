@@ -1,5 +1,6 @@
+import { Option, Predicate, Schema } from "effect"
 import type { ChangeEvent } from "../domain/diff.ts"
-import type { CostMultiplier, MultiplierCondition, Weekday } from "../domain/model.ts"
+import { type CostMultiplier, CostMultiplierSchema, type MultiplierCondition, type Weekday } from "../domain/model.ts"
 import type { CatalogModelEntryDto } from "./api-schemas.ts"
 
 export type ModelTypeFilter = "all" | "chat" | "embedding" | "decision"
@@ -113,11 +114,75 @@ export const formatQuota = (quota: number | null | undefined): string =>
   quota === null || quota === undefined ? "Unlimited" : String(quota)
 
 const formatInlineValue = (value: unknown): string => {
-  if (value === null || value === undefined) return "none"
-  if (typeof value === "number" || typeof value === "boolean" || typeof value === "string") {
+  if (Predicate.isNullish(value)) return "none"
+  if (Predicate.isNumber(value) || Predicate.isBoolean(value) || Predicate.isString(value)) {
     return String(value)
   }
   return JSON.stringify(value)
+}
+
+const isStringArray = (value: unknown): value is ReadonlyArray<string> =>
+  Array.isArray(value) && value.every(Predicate.isString)
+
+const formatStringArrayDiff = (
+  before: ReadonlyArray<string>,
+  after: ReadonlyArray<string>
+): string | null => {
+  const beforeSet = new Set(before)
+  const afterSet = new Set(after)
+  const added = after.filter((item) => !beforeSet.has(item))
+  const removed = before.filter((item) => !afterSet.has(item))
+  if (added.length === 0 && removed.length === 0) return null
+  return [...added.map((item) => `+${item}`), ...removed.map((item) => `-${item}`)].join(", ")
+}
+
+const collectDiffParts = (prefix: string, before: unknown, after: unknown): Array<string> => {
+  if (before === after) return []
+
+  if (
+    (isStringArray(before) || Predicate.isNullish(before)) &&
+    (isStringArray(after) || Predicate.isNullish(after)) &&
+    (isStringArray(before) || isStringArray(after))
+  ) {
+    const diff = formatStringArrayDiff(
+      isStringArray(before) ? before : [],
+      isStringArray(after) ? after : []
+    )
+    return diff !== null ? [`${prefix}: ${diff}`] : []
+  }
+
+  if (
+    (Predicate.isReadonlyObject(before) || Predicate.isNullish(before)) &&
+    (Predicate.isReadonlyObject(after) || Predicate.isNullish(after)) &&
+    (Predicate.isReadonlyObject(before) || Predicate.isReadonlyObject(after))
+  ) {
+    const beforeObj = Predicate.isReadonlyObject(before) ? (before as Record<string, unknown>) : {}
+    const afterObj = Predicate.isReadonlyObject(after) ? (after as Record<string, unknown>) : {}
+    const keys = [...new Set([...Object.keys(beforeObj), ...Object.keys(afterObj)])].sort()
+    return keys.flatMap((key) => collectDiffParts(`${prefix}.${key}`, beforeObj[key], afterObj[key]))
+  }
+
+  const beforeText = formatInlineValue(before)
+  const afterText = formatInlineValue(after)
+  return beforeText !== afterText ? [`${prefix}: ${beforeText} -> ${afterText}`] : []
+}
+
+const formatStructuredFieldDiff = (field: string, before: unknown, after: unknown): string => {
+  const parts = collectDiffParts(field, before, after)
+  return parts.length > 0 ? parts.join(" · ") : `${field} updated`
+}
+
+const decodeMultipliers = Schema.decodeUnknownOption(Schema.Array(CostMultiplierSchema))
+
+const formatMultiplierValue = (value: unknown): string => {
+  if (Predicate.isNullish(value)) return "none"
+  return Option.match(decodeMultipliers(value), {
+    onNone: () => formatInlineValue(value),
+    onSome: (multipliers) => {
+      const formatted = formatMultiplierSchedules(multipliers)
+      return formatted.length > 0 ? formatted.join("; ") : "none"
+    }
+  })
 }
 
 export const formatEventSummary = (event: ChangeEvent): string => {
@@ -129,7 +194,9 @@ export const formatEventSummary = (event: ChangeEvent): string => {
     case "ModelReappeared":
       return "Returned to Go catalog"
     case "PriceChanged":
-      return `${event.field}: ${formatInlineValue(event.before)} -> ${formatInlineValue(event.after)}`
+      return event.field === "multipliers"
+        ? `multipliers: ${formatMultiplierValue(event.before)} -> ${formatMultiplierValue(event.after)}`
+        : `${event.field}: ${formatInlineValue(event.before)} -> ${formatInlineValue(event.after)}`
     case "QuotaChanged":
       return `${event.tier} monthly quota: ${formatInlineValue(event.before)} -> ${formatInlineValue(event.after)}`
     case "PolicyChanged":
@@ -137,7 +204,7 @@ export const formatEventSummary = (event: ChangeEvent): string => {
     case "LimitsChanged":
       return `${event.field} limit: ${formatInlineValue(event.before)} -> ${formatInlineValue(event.after)}`
     case "CapabilitiesChanged":
-      return `${event.field} updated`
+      return formatStructuredFieldDiff(event.field, event.before, event.after)
     case "SilentModelUpdated":
       return `${event.field}: ${formatInlineValue(event.before)} -> ${formatInlineValue(event.after)}`
   }
