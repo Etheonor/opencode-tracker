@@ -11,6 +11,7 @@ import type {
 } from "./api-schemas.ts"
 import {
   filterAndSortModels,
+  formatEventLabel,
   formatEventSummary,
   formatMultiplierSchedules,
   formatPrice,
@@ -270,7 +271,7 @@ const renderEventBadgeClass = (tag: string): string => {
 const renderChangelogItem = (h: H, item: StoredChangeEventDto) =>
   h.li.key(String(item.id)).class("changelog-item").children(
     h.div.class("changelog-meta").children(
-      h.span.class(renderEventBadgeClass(item.event._tag)).children(item.event._tag),
+      h.span.class(renderEventBadgeClass(item.event._tag)).children(formatEventLabel(item.event._tag)),
       h.time.class("changelog-time num").children(formatUtcShort(item.occurredAt))
     ),
     h.div.class("changelog-body").children(
@@ -378,10 +379,10 @@ const renderModelDetailBody = (h: H, detail: ApiModelDetailResponseDto) => {
     h.div.class("detail-meta-strip").children(
       h.span.class(isActive ? "badge badge-good" : "badge badge-danger").children(isActive ? "Active in Go" : "Removed"),
       model.canonical_id ? h.code.class("mono-id").children(model.canonical_id) : null,
-      model.family ? h.span.class("badge badge-neutral").children(`family: ${model.family}`) : null,
-      model.knowledge ? h.span.class("badge badge-muted").children(`knowledge: ${model.knowledge}`) : null,
-      h.span.class("badge badge-muted").children(`released: ${model.release_date}`),
-      h.span.class("badge badge-muted").children(`updated: ${model.last_updated}`)
+      model.family ? h.span.class("badge badge-neutral").children(`Family: ${model.family}`) : null,
+      model.knowledge ? h.span.class("badge badge-muted").children(`Knowledge: ${model.knowledge}`) : null,
+      h.span.class("badge badge-muted").children(`Released: ${model.release_date}`),
+      h.span.class("badge badge-muted").children(`Updated: ${model.last_updated}`)
     ),
     h.p.class("detail-description").children(model.description),
 
@@ -415,7 +416,7 @@ const renderModelDetailBody = (h: H, detail: ApiModelDetailResponseDto) => {
           ? h.div.class("overrides-note").children(
               "Long-context overrides: ",
               model.cost.text.input.overrides
-                .map((ov) => `>${formatTokens(ov.when.context?.gt ?? 0)} -> ${formatPrice(ov.price)}`)
+                .map((ov) => `>${formatTokens(ov.when.context?.gt ?? 0)} → ${formatPrice(ov.price)}`)
                 .join(", ")
             )
           : null
@@ -453,7 +454,7 @@ const renderModelDetailBody = (h: H, detail: ApiModelDetailResponseDto) => {
           : null
       ),
       h.div.class("modalities-line").children(
-        `Input modalities: ${model.modalities.input.join(", ")} -> Output: ${model.modalities.output.join(", ")}`
+        `Input modalities: ${model.modalities.input.join(", ")} → Output: ${model.modalities.output.join(", ")}`
       )
     ),
 

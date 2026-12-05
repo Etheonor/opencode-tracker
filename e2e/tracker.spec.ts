@@ -76,13 +76,13 @@ test.describe("OpenCode Go Tracker E2E", () => {
     await page.goto("/")
 
     await page.getByRole("tab", { name: "Changelog" }).click()
-    await expect(page.getByText("text.input.price: 1.4 -> 1.1").first()).toBeVisible()
-    await expect(page.getByText("go monthly quota: 15 -> 30").first()).toBeVisible()
+    await expect(page.getByText("Input price: $1.40 → $1.10").first()).toBeVisible()
+    await expect(page.getByText("Go monthly quota: 15 → 30").first()).toBeVisible()
     await expect(page.getByText("Removed from Go catalog").first()).toBeVisible()
 
     // Filter to Price events only
     await page.getByRole("button", { name: "Price", exact: true }).click()
-    await expect(page.getByText("text.input.price: 1.4 -> 1.1").first()).toBeVisible()
+    await expect(page.getByText("Input price: $1.40 → $1.10").first()).toBeVisible()
     await expect(page.getByText("Removed from Go catalog")).toHaveCount(0)
   })
 

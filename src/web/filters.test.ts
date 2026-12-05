@@ -9,6 +9,7 @@ import {
   type CatalogFilterState,
   defaultCatalogFilterState,
   filterAndSortModels,
+  formatEventLabel,
   formatEventSummary,
   formatMultiplierSchedules,
   formatPrice,
@@ -192,11 +193,42 @@ describe("Web catalog filters & formatters", () => {
 
     const summaries = events.map(formatEventSummary)
     assert.strictEqual(summaries[0], "Added to Go catalog (family: glm)")
-    assert.strictEqual(summaries[3], "text.input.price: 1.4 -> 1.1")
-    assert.strictEqual(summaries[4], "go monthly quota: 15 -> 30")
-    assert.strictEqual(summaries[5], "zdr: true -> false")
-    assert.strictEqual(summaries[6], "context limit: 128000 -> 1000000")
-    assert.strictEqual(summaries[7], "modalities updated")
+    assert.strictEqual(summaries[3], "Input price: $1.40 → $1.10")
+    assert.strictEqual(summaries[4], "Go monthly quota: 15 → 30")
+    assert.strictEqual(summaries[5], "ZDR: Yes → No")
+    assert.strictEqual(summaries[6], "Context limit: 128K → 1M")
+    assert.strictEqual(summaries[7], "Modalities updated")
+    assert.strictEqual(summaries[8], "Canonical ID: a/1 → a/2")
+
+    assert.strictEqual(
+      formatEventSummary({
+        _tag: "QuotaChanged",
+        modelId: "m1",
+        modelName: "Model 1",
+        tier: "go-plus",
+        before: null,
+        after: 60
+      }),
+      "Go Plus monthly quota: Unlimited → 60"
+    )
+  })
+
+  it("formats event type badges into readable spaced labels", () => {
+    const cases: ReadonlyArray<readonly [ChangeEvent["_tag"], string]> = [
+      ["ModelAdded", "Model Added"],
+      ["ModelRemoved", "Model Removed"],
+      ["ModelReappeared", "Model Reappeared"],
+      ["PriceChanged", "Price Changed"],
+      ["QuotaChanged", "Quota Changed"],
+      ["PolicyChanged", "Policy Changed"],
+      ["LimitsChanged", "Limits Changed"],
+      ["CapabilitiesChanged", "Capabilities Changed"],
+      ["SilentModelUpdated", "Silent Update"]
+    ]
+
+    for (const [tag, expected] of cases) {
+      assert.strictEqual(formatEventLabel(tag), expected)
+    }
   })
 
   it("formats CapabilitiesChanged and structured PriceChanged diffs into readable summaries", () => {
@@ -208,7 +240,7 @@ describe("Web catalog filters & formatters", () => {
       before: { input: ["text", "image/jpeg", "image/png"], output: ["text"] },
       after: { input: ["text", "image/jpeg", "image/png", "image/webp"], output: ["text"] }
     }
-    assert.strictEqual(formatEventSummary(grokModalitiesEvent), "modalities.input: +image/webp")
+    assert.strictEqual(formatEventSummary(grokModalitiesEvent), "Input modalities: +image/webp")
 
     const bothDirectionsEvent: ChangeEvent = {
       _tag: "CapabilitiesChanged",
@@ -220,7 +252,7 @@ describe("Web catalog filters & formatters", () => {
     }
     assert.strictEqual(
       formatEventSummary(bothDirectionsEvent),
-      "modalities.input: +image/webp, -audio · modalities.output: +image"
+      "Input modalities: +image/webp, -audio · Output modalities: +image"
     )
 
     const apiArrayEvent: ChangeEvent = {
@@ -231,7 +263,7 @@ describe("Web catalog filters & formatters", () => {
       before: ["openai-completions"],
       after: ["openai-completions", "openai-responses"]
     }
-    assert.strictEqual(formatEventSummary(apiArrayEvent), "api: +openai-responses")
+    assert.strictEqual(formatEventSummary(apiArrayEvent), "APIs: +openai-responses")
 
     const nestedCapabilitiesEvent: ChangeEvent = {
       _tag: "CapabilitiesChanged",
@@ -243,7 +275,7 @@ describe("Web catalog filters & formatters", () => {
     }
     assert.strictEqual(
       formatEventSummary(nestedCapabilitiesEvent),
-      "capabilities.reasoning.enabled: false -> true · capabilities.tool_call: false -> true"
+      "Reasoning: No → Yes · Tool calling: No → Yes"
     )
 
     const openWeightsEvent: ChangeEvent = {
@@ -254,7 +286,7 @@ describe("Web catalog filters & formatters", () => {
       before: false,
       after: true
     }
-    assert.strictEqual(formatEventSummary(openWeightsEvent), "open_weights: false -> true")
+    assert.strictEqual(formatEventSummary(openWeightsEvent), "Open weights: No → Yes")
 
     const multiplierPriceEvent: ChangeEvent = {
       _tag: "PriceChanged",
@@ -275,7 +307,7 @@ describe("Web catalog filters & formatters", () => {
     }
     assert.strictEqual(
       formatEventSummary(multiplierPriceEvent),
-      "multipliers: none -> x2 · Mon-Fri 01:00-04:00 UTC"
+      "Peak multipliers: None → x2 · Mon-Fri 01:00-04:00 UTC"
     )
   })
 

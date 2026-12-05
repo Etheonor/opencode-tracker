@@ -113,13 +113,112 @@ export const formatTokens = (tokens: number): string => {
 export const formatQuota = (quota: number | null | undefined): string =>
   quota === null || quota === undefined ? "Unlimited" : String(quota)
 
+const EVENT_LABELS: Record<ChangeEvent["_tag"], string> = {
+  ModelAdded: "Model Added",
+  ModelRemoved: "Model Removed",
+  ModelReappeared: "Model Reappeared",
+  PriceChanged: "Price Changed",
+  QuotaChanged: "Quota Changed",
+  PolicyChanged: "Policy Changed",
+  LimitsChanged: "Limits Changed",
+  CapabilitiesChanged: "Capabilities Changed",
+  SilentModelUpdated: "Silent Update"
+}
+
+export const formatEventLabel = (tag: ChangeEvent["_tag"]): string => EVENT_LABELS[tag]
+
+const TIER_LABELS: Record<string, string> = {
+  go: "Go",
+  "go-plus": "Go Plus",
+  "go-teams": "Go Teams"
+}
+
+const PRICE_FIELD_LABELS: Record<string, string> = {
+  "text.input.price": "Input price",
+  "text.output.price": "Output price",
+  "text.input.cache.read": "Cache read price",
+  "text.input.cache.write": "Cache write price",
+  "text.input.overrides": "Long-context input pricing",
+  "text.output.overrides": "Long-context output pricing",
+  "audio.input.price": "Audio input price",
+  "audio.output.price": "Audio output price",
+  multipliers: "Peak multipliers"
+}
+
+const POLICY_FIELD_LABELS: Record<"zdr" | "training" | "limited_regions" | "featured", string> = {
+  zdr: "ZDR",
+  training: "Prompt training",
+  limited_regions: "Limited regions",
+  featured: "Featured"
+}
+
+const LIMIT_FIELD_LABELS: Record<"context" | "input" | "output", string> = {
+  context: "Context limit",
+  input: "Input limit",
+  output: "Output limit"
+}
+
+const SILENT_FIELD_LABELS: Record<"canonical_id" | "last_updated" | "knowledge" | "name" | "description", string> = {
+  canonical_id: "Canonical ID",
+  last_updated: "Last updated",
+  knowledge: "Knowledge cutoff",
+  name: "Name",
+  description: "Description"
+}
+
+const CAPABILITY_PATH_LABELS: Record<string, string> = {
+  modalities: "Modalities",
+  "modalities.input": "Input modalities",
+  "modalities.output": "Output modalities",
+  api: "APIs",
+  recommended_api: "Recommended API",
+  open_weights: "Open weights",
+  capabilities: "Capabilities",
+  "capabilities.reasoning.supported": "Reasoning",
+  "capabilities.reasoning.enabled": "Reasoning",
+  "capabilities.reasoning.effort": "Reasoning effort",
+  "capabilities.tools.supported": "Tool calling",
+  "capabilities.tool_call": "Tool calling",
+  "capabilities.structured_output": "Structured output"
+}
+
+const capitalizeFirst = (text: string): string =>
+  text.length === 0 ? text : `${text.charAt(0).toUpperCase()}${text.slice(1)}`
+
+const formatTierLabel = (tier: string): string =>
+  TIER_LABELS[tier] ??
+  tier
+    .split(/[-_]+/)
+    .filter((part) => part.length > 0)
+    .map(capitalizeFirst)
+    .join(" ")
+
+const formatPriceFieldLabel = (field: string): string =>
+  PRICE_FIELD_LABELS[field] ?? capitalizeFirst(field.replace(/[._]+/g, " "))
+
+const formatCapabilityPathLabel = (path: string): string => {
+  const mapped = CAPABILITY_PATH_LABELS[path]
+  if (mapped !== undefined) return mapped
+  const stripped = path.startsWith("capabilities.") ? path.slice("capabilities.".length) : path
+  return capitalizeFirst(stripped.replace(/\./g, " · ").replace(/_/g, " "))
+}
+
+const formatBooleanLabel = (value: boolean): string => (value ? "Yes" : "No")
+
 const formatInlineValue = (value: unknown): string => {
-  if (Predicate.isNullish(value)) return "none"
-  if (Predicate.isNumber(value) || Predicate.isBoolean(value) || Predicate.isString(value)) {
+  if (Predicate.isNullish(value)) return "None"
+  if (Predicate.isBoolean(value)) return formatBooleanLabel(value)
+  if (Predicate.isNumber(value) || Predicate.isString(value)) {
     return String(value)
   }
   return JSON.stringify(value)
 }
+
+const formatPriceValue = (value: unknown): string =>
+  Predicate.isNumber(value) ? formatPrice(value) : formatInlineValue(value)
+
+const formatLimitValue = (value: number | null): string =>
+  value === null ? "None" : formatTokens(value)
 
 const isStringArray = (value: unknown): value is ReadonlyArray<string> =>
   Array.isArray(value) && value.every(Predicate.isString)
@@ -148,7 +247,7 @@ const collectDiffParts = (prefix: string, before: unknown, after: unknown): Arra
       isStringArray(before) ? before : [],
       isStringArray(after) ? after : []
     )
-    return diff !== null ? [`${prefix}: ${diff}`] : []
+    return diff !== null ? [`${formatCapabilityPathLabel(prefix)}: ${diff}`] : []
   }
 
   if (
@@ -164,23 +263,23 @@ const collectDiffParts = (prefix: string, before: unknown, after: unknown): Arra
 
   const beforeText = formatInlineValue(before)
   const afterText = formatInlineValue(after)
-  return beforeText !== afterText ? [`${prefix}: ${beforeText} -> ${afterText}`] : []
+  return beforeText !== afterText ? [`${formatCapabilityPathLabel(prefix)}: ${beforeText} → ${afterText}`] : []
 }
 
 const formatStructuredFieldDiff = (field: string, before: unknown, after: unknown): string => {
   const parts = collectDiffParts(field, before, after)
-  return parts.length > 0 ? parts.join(" · ") : `${field} updated`
+  return parts.length > 0 ? parts.join(" · ") : `${formatCapabilityPathLabel(field)} updated`
 }
 
 const decodeMultipliers = Schema.decodeUnknownOption(Schema.Array(CostMultiplierSchema))
 
 const formatMultiplierValue = (value: unknown): string => {
-  if (Predicate.isNullish(value)) return "none"
+  if (Predicate.isNullish(value)) return "None"
   return Option.match(decodeMultipliers(value), {
     onNone: () => formatInlineValue(value),
     onSome: (multipliers) => {
       const formatted = formatMultiplierSchedules(multipliers)
-      return formatted.length > 0 ? formatted.join("; ") : "none"
+      return formatted.length > 0 ? formatted.join("; ") : "None"
     }
   })
 }
@@ -195,18 +294,18 @@ export const formatEventSummary = (event: ChangeEvent): string => {
       return "Returned to Go catalog"
     case "PriceChanged":
       return event.field === "multipliers"
-        ? `multipliers: ${formatMultiplierValue(event.before)} -> ${formatMultiplierValue(event.after)}`
-        : `${event.field}: ${formatInlineValue(event.before)} -> ${formatInlineValue(event.after)}`
+        ? `Peak multipliers: ${formatMultiplierValue(event.before)} → ${formatMultiplierValue(event.after)}`
+        : `${formatPriceFieldLabel(event.field)}: ${formatPriceValue(event.before)} → ${formatPriceValue(event.after)}`
     case "QuotaChanged":
-      return `${event.tier} monthly quota: ${formatInlineValue(event.before)} -> ${formatInlineValue(event.after)}`
+      return `${formatTierLabel(event.tier)} monthly quota: ${formatQuota(event.before)} → ${formatQuota(event.after)}`
     case "PolicyChanged":
-      return `${event.field}: ${String(event.before)} -> ${String(event.after)}`
+      return `${POLICY_FIELD_LABELS[event.field]}: ${formatBooleanLabel(event.before)} → ${formatBooleanLabel(event.after)}`
     case "LimitsChanged":
-      return `${event.field} limit: ${formatInlineValue(event.before)} -> ${formatInlineValue(event.after)}`
+      return `${LIMIT_FIELD_LABELS[event.field]}: ${formatLimitValue(event.before)} → ${formatLimitValue(event.after)}`
     case "CapabilitiesChanged":
       return formatStructuredFieldDiff(event.field, event.before, event.after)
     case "SilentModelUpdated":
-      return `${event.field}: ${formatInlineValue(event.before)} -> ${formatInlineValue(event.after)}`
+      return `${SILENT_FIELD_LABELS[event.field]}: ${formatInlineValue(event.before)} → ${formatInlineValue(event.after)}`
   }
 }
 

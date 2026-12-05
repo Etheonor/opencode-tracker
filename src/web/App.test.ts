@@ -264,7 +264,10 @@ describe("TrackerApp (Story + HtmlScene)", () => {
         value: "changelog",
         activationDirection: "right"
       })
-        .expect(Locator.text("text.input.price: 1.4 -> 1.1")).toExist()
+        .expect(Locator.text("Price Changed")).toExist()
+        .expect(Locator.text("Model Removed")).toExist()
+        .expect(Locator.text("PriceChanged")).toBeAbsent()
+        .expect(Locator.text("Input price: $1.40 → $1.10")).toExist()
         .expect(Locator.text("Removed from Go catalog")).toExist()
     }))
 })
